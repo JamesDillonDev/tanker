@@ -1,4 +1,5 @@
 from reactflask import FlaskNative, Header, Paragraph, Button, Entry, Toggle, Checkbox, Body, Footer, Nav, HeaderBar, Image, Redirect
+from reactflask import FlaskNative, Header, Paragraph, Button, Entry, Toggle, Checkbox, Body, Footer, Nav, HeaderBar, Image, Redirect
 
 # --- App Setup ---
 native = FlaskNative(__name__)
@@ -68,7 +69,7 @@ Image(body_about, src="https://upload.wikimedia.org/wikipedia/commons/4/4a/Logo_
 
 # --- All Components Example Page ---
 
-from reactflask import Hyperlink, Redirect, Dropdown
+from reactflask import Hyperlink, Redirect, Dropdown, Table
 
 Header(body_all, text='All Components Example', level=2, width=400, color="#34495e").grid(row=0, column=0, columnspan=2, padx=8, pady=12)
 Paragraph(body_all, text='This page demonstrates every available component in React Flask.', width=400, color="#263238").grid(row=1, column=0, columnspan=2, padx=8, pady=8)
@@ -86,5 +87,63 @@ def on_dropdown_change(selected):
 dropdown_example = Dropdown(body_all, options=["Option 1", "Option 2", "Option 3"], value="Option 2", onChange=on_dropdown_change, width=200)
 dropdown_example.grid(row=8, column=0, columnspan=2, padx=8, pady=8)
 
+# Table example
+
+table_data = [
+    ["Name", "Age", "Country"],
+    ["Alice", 30, "USA"],
+    ["Bob", 25, "UK"],
+    ["Charlie", 35, "Canada"]
+]
+table_example = Table(body_all, data=table_data, width=400, height=120, color="#34495e", background="#e3eaf2")
+table_example.grid(row=9, column=0, columnspan=2, padx=8, pady=8)
+
+def add_table_row():
+    table_example.add_row(["Diana", 28, "Australia"])
+
+def remove_table_row():
+    if table_example.get_rows():
+        table_example.remove_row(len(table_example.get_rows()) - 1)
+
+Button(body_all, label='Add Table Row', color="#fff", background="#43a047", width=200, height=40, onClick=add_table_row).grid(row=10, column=0, columnspan=2, padx=8, pady=8)
+Button(body_all, label='Remove Table Row', color="#fff", background="#d32f2f", width=200, height=40, onClick=remove_table_row).grid(row=11, column=0, columnspan=2, padx=8, pady=8)
+
 # --- Run the app ---
-native.run(host='0.0.0.0', port=5000)
+from reactflask.components.model import Model
+
+
+# --- Model Example Page ---
+body_model = Body(native, route="/model-example")
+Header(body_model, text='Model Component Example', level=2, width=400, color="#34495e").grid(row=0, column=0, columnspan=2, padx=8, pady=12)
+Paragraph(body_model, text='This page demonstrates the Model component as a popup/modal.', width=400, color="#263238").grid(row=1, column=0, columnspan=2, padx=8, pady=8)
+
+# Create a Model instance (modal popup)
+model = Model(native)
+model.add(Header(body_model, text='Popup Title', level=3, width=300, color="#34495e"))
+model.add(Paragraph(body_model, text='This is inside the modal popup!', width=300, color="#34495e"))
+def close_modal():
+    model.hide()
+from reactflask.components.model import ModelOpen, ModelClose
+
+model.add(Header(body_model, text='Popup Title', level=3, width=300, color="#34495e"))
+model.add(Paragraph(body_model, text='This is inside the modal popup!', width=300, color="#34495e"))
+model.add(model.make_reload_button(body_model, 'Close', 'close', color="#fff", background="#d32f2f", width=120, height=40))
+
+def open_modal_example():
+    model.open()
+Button(body_model, label='Open Modal', color="#fff", background="#43a047", width=200, height=40, onClick=open_modal_example).grid(row=2, column=0, columnspan=2, padx=8, pady=8)
+## Removed open_modal function, now handled by ModelOpen
+
+
+# Patch Body.render_page to inject modal if present and visible
+orig_render_page = Body.render_page
+def render_page_with_modal(self):
+    html = orig_render_page(self)
+    if hasattr(self.app, 'model') and self.app.model and self.app.model.visible:
+        html = html.replace('</body>', f'{self.app.model.render()}</body>')
+    return html
+Body.render_page = render_page_with_modal
+
+# --- Start the app ---
+if __name__ == "__main__":
+    native.socketio.run(native, host='0.0.0.0', port=5000, debug=True)

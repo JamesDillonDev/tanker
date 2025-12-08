@@ -23,7 +23,10 @@ class Button(BaseComponent):
         self.route = None
         self.is_redirect = False
         if onClick:
-            if isinstance(onClick, _Redirect):
+            if isinstance(onClick, str):
+                # JS handler, do not set route
+                pass
+            elif isinstance(onClick, _Redirect):
                 self.is_redirect = True
                 self.route = onClick.route
             else:
@@ -42,8 +45,14 @@ class Button(BaseComponent):
             extra += f'color: {self.color}; '
         style = self.get_style(extra)
         btn_class = 'rf-btn'
+        # If onClick is a string, use it directly as JS
+        if isinstance(self.onClick, str):
+            return f'<button class="{btn_class}" style="{style}" onclick="{self.onClick}">{self.label}</button>'
+        if isinstance(self.onClick, str):
+            return f'<button class="{btn_class}" style="{style}" onclick="{self.onClick}">{self.label}</button>'
         if self.route:
             if self.is_redirect:
                 return f'<button class="{btn_class}" style="{style}" onclick="window.location.href=\'{self.route}\';">{self.label}</button>'
-            return f'<button class="{btn_class}" style="{style}" onclick="fetch(\'{self.route}\', {{method: \'PUT\'}}).then(r => r.ok && console.log(\'Button clicked!\'))">{self.label}</button>'
+            js = "fetch('" + self.route + "', {method: 'PUT'}).then(r => r.ok && console.log('Button clicked!'))"
+            return f'<button class="{btn_class}" style="{style}" onclick="{js}">{self.label}</button>'
         return f'<button class="{btn_class}" style="{style}">{self.label}</button>'

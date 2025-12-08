@@ -7,6 +7,13 @@ from flask_socketio import SocketIO
 class FlaskNative(Flask):
     """A Flask app with simple component-based layout (pack/grid) and routes for UI events."""
 
+    def add_modal_route(self):
+        @self.route('/modal-content')
+        def modal_content():
+            if hasattr(self, 'model') and self.model:
+                return self.model.render()
+            return ''
+
     def add_select_route(self, route, dropdown):
         """Add a route to update dropdown value via PUT."""
         def handler():
@@ -40,7 +47,23 @@ class FlaskNative(Flask):
         self.nav = None
         self.headerbar = None
         self.add_static_routes()
+        self.add_modal_route()
         self.socketio = SocketIO(self)
+        @self.socketio.on('show_modal_request')
+        def handle_show_modal():
+            print("[Modal] Received show_modal_request from client")
+            if hasattr(self, 'model') and self.model:
+                self.model.visible = True
+                print("[Modal] Emitting show_modal event to client")
+                self.socketio.emit('modal', {'show': True, 'content': self.model.render()})
+
+        @self.socketio.on('hide_modal_request')
+        def handle_hide_modal():
+            print("[Modal] Received hide_modal_request from client")
+            if hasattr(self, 'model') and self.model:
+                self.model.visible = False
+                print("[Modal] Emitting hide_modal event to client")
+                self.socketio.emit('modal', {'show': False, 'content': ''})
 
     def register_body(self, body, route):
         self.bodies[route] = body
@@ -127,16 +150,42 @@ class FlaskNative(Flask):
     def home(self):
         """Render the home page with layout areas if present, using sticky header/nav/footer."""
         style = f' style="background:{self._background};"' if self._background else ''
-        html = f'''<html><head><title>{self.title}</title>
-        <link rel="stylesheet" href="/static/css/button.css">
-        <link rel="stylesheet" href="/static/css/header.css">
-        <link rel="stylesheet" href="/static/css/paragraph.css">
-        <link rel="stylesheet" href="/static/css/entry.css">
-        <link rel="stylesheet" href="/static/css/toggle.css">
-        <link rel="stylesheet" href="/static/css/checkbox.css">
-        <link rel="stylesheet" href="/static/css/layout.css">
-        <link rel="stylesheet" href="/static/css/dropdown.css">
-        </head><body{style}>'''
+        html = (
+            f'<html><head><title>{self.title}</title>'
+            '<link rel="stylesheet" href="/static/css/button.css">'
+            '<link rel="stylesheet" href="/static/css/header.css">'
+            '<link rel="stylesheet" href="/static/css/paragraph.css">'
+            '<link rel="stylesheet" href="/static/css/entry.css">'
+                'window.modelSocket.on("connect", function(){console.log("[Modal] Socket connected");});'
+                'window.modelSocket.on("disconnect", function(){console.log("[Modal] Socket disconnected");});'
+                'window.openModelModal = function() { console.log("[Modal] Button pressed"); window.modelSocket.emit("show_modal_request"); };'
+                'document.addEventListener("DOMContentLoaded", function() {'
+                '  var modal = document.getElementById("model-modal");'
+                '  window.modelSocket.on("modal", function(data) {'
+                '    if (modal) {'
+                '      modal.style.display = data.show ? "flex" : "none";'
+                '      if (data.content) {'
+                '        var contentDiv = document.getElementById("model-content");'
+                '        if (contentDiv) contentDiv.innerHTML = data.content;'
+                '      }'
+                '      if (data.show) {'
+                '        // Fallback: force reload to guarantee modal visibility'
+                '        setTimeout(function(){ location.reload(); }, 100);'
+                '      }'
+                '    }'
+                '  });'
+                '});'
+            '    if (modal) {'
+            '      modal.style.display = data.show ? "flex" : "none";'
+            '      if (data.content) {'
+            '        document.getElementById("model-content").innerHTML = data.content;'
+            '      }'
+            '    }'
+            '  });'
+            '});'
+            '</script>'
+            f'</head><body{style}>'
+        )
         if self.headerbar:
             html += f'<div id="headerbar">{self.headerbar.render()}</div>'
         if self.nav:
@@ -172,5 +221,11 @@ class FlaskNative(Flask):
                     html += comp.render()
         if self.footer:
             html += f'<footer id="footer">{self.footer.render()}</footer>'
+        # Always inject static modal container
+        # Always inject static modal container, hidden or visible
+        html += '<div id="model-modal" style="position:fixed;top:0;left:0;width:100vw;height:100vh;background:rgba(0,0,0,0.4);z-index:9999;display:{};align-items:center;justify-content:center;"><div id="model-content" style="background:#fff;padding:32px;border-radius:12px;box-shadow:0 2px 16px rgba(0,0,0,0.2);min-width:320px;max-width:90vw;">{}</div></div>'.format(
+            'flex' if hasattr(self, 'model') and self.model and self.model.visible else 'none',
+            ''.join([comp.render() for comp in self.model.components]) if hasattr(self, 'model') and self.model and self.model.visible else ''
+        )
         html += '</body></html>'
         return html

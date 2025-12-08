@@ -68,12 +68,32 @@ class Body(LayoutArea):
         <link rel="stylesheet" href="/static/css/toggle.css">
         <link rel="stylesheet" href="/static/css/checkbox.css">
         <link rel="stylesheet" href="/static/css/layout.css">
+        <script src="https://cdn.socket.io/4.5.4/socket.io.min.js"></script>
+        <script>
+        document.addEventListener('DOMContentLoaded', function() {{
+            var socket = io();
+            var modal = document.getElementById('model-modal');
+            socket.on('show_modal', function(data) {{
+                if (modal) {{
+                    modal.innerHTML = data.html;
+                    modal.style.display = 'flex';
+                }}
+            }});
+            socket.on('hide_modal', function() {{
+                if (modal) {{
+                    modal.style.display = 'none';
+                }}
+            }});
+        }});
+        </script>
         </head><body{style}>'''
         if self.app.headerbar:
             html += f'<div id="headerbar">{self.app.headerbar.render()}</div>'
         if self.app.nav:
             html += f'<nav id="nav">{self.app.nav.render()}</nav>'
         html += f'<main id="body">{self.render()}</main>'
+        # Always render base modal container
+        html += '<div id="model-modal" style="display:none;position:fixed;top:0;left:0;width:100vw;height:100vh;background:rgba(0,0,0,0.4);z-index:9999;align-items:center;justify-content:center;"></div>'
         if self.app.footer:
             html += f'<footer id="footer">{self.app.footer.render()}</footer>'
         html += '</body></html>'

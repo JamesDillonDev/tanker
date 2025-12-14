@@ -35,7 +35,6 @@ class Table(BaseComponent):
     def grid(self, row, column, padx=0, pady=0, columnspan=1, rowspan=1):
         return super().grid(row=row, column=column, padx=padx, pady=pady, columnspan=columnspan, rowspan=rowspan)
 
-
     def add_row(self, row):
         if len(row) != len(self.columns):
             raise ValueError("Row length must match number of columns")
@@ -63,7 +62,6 @@ class Table(BaseComponent):
         app = getattr(self.parent, 'app', None)
         if app and hasattr(app, 'update'):
             app.update()
-
 
     def get_column_names(self):
         return self.columns

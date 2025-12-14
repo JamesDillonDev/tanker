@@ -1,4 +1,3 @@
-
 from flask import Flask, redirect, request, send_from_directory
 import os
 from flask_socketio import SocketIO
@@ -7,12 +6,40 @@ from flask_socketio import SocketIO
 class FlaskNative(Flask):
     """A Flask app with simple component-based layout (pack/grid) and routes for UI events."""
 
+    def start(self, host='0.0.0.0', port=5000, **kwargs):
+        """Start the Flask-SocketIO server with sensible defaults."""
+        self.socketio.run(self, host=host, port=port, **kwargs)
+
     def add_modal_route(self):
         @self.route('/modal-content')
         def modal_content():
             if hasattr(self, 'model') and self.model:
                 return self.model.render()
             return ''
+        _ = modal_content  # Suppress "not accessed" warning
+        # Ensure self.model exists for modal logic
+        if not hasattr(self, 'model'):
+            self.model = None
+        # SocketIO event handlers for modal open/close (merged logic)
+        @self.socketio.on('show_modal')
+        def handle_show_modal(data=None):
+            print("[Modal] Received show_modal from client")
+            if hasattr(self, 'model') and self.model:
+                self.model.visible = True
+                html = None
+                if data and isinstance(data, dict):
+                    html = data.get('html')
+                if html is None:
+                    html = ''.join([comp.render() for comp in self.model.components])
+                # Only emit the inner content, not the full modal container
+                self.socketio.emit('modal', {'show': True, 'content': html})
+       
+        @self.socketio.on('hide_modal')
+        def handle_hide_modal():
+            print("[Modal] Received hide_modal from client")
+            if hasattr(self, 'model') and self.model:
+                self.model.visible = False
+            self.socketio.emit('modal', {'show': False, 'content': ''})
 
     def add_select_route(self, route, dropdown):
         """Add a route to update dropdown value via PUT."""
@@ -34,7 +61,7 @@ class FlaskNative(Flask):
         """Set the browser tab title."""
         self.title = title
         return self
-    
+
     def __init__(self, import_name, title="React Flask App"):
         super().__init__(import_name)
         self.title = title
@@ -46,33 +73,15 @@ class FlaskNative(Flask):
         self.footer = None
         self.nav = None
         self.headerbar = None
+        self.socketio = SocketIO(self)
         self.add_static_routes()
         self.add_modal_route()
-        self.socketio = SocketIO(self)
-        @self.socketio.on('show_modal_request')
-        def handle_show_modal():
-            print("[Modal] Received show_modal_request from client")
-            if hasattr(self, 'model') and self.model:
-                self.model.visible = True
-                print("[Modal] Emitting show_modal event to client")
-                self.socketio.emit('modal', {'show': True, 'content': self.model.render()})
-
-        @self.socketio.on('hide_modal_request')
-        def handle_hide_modal():
-            print("[Modal] Received hide_modal_request from client")
-            if hasattr(self, 'model') and self.model:
-                self.model.visible = False
-                print("[Modal] Emitting hide_modal event to client")
-                self.socketio.emit('modal', {'show': False, 'content': ''})
 
     def register_body(self, body, route):
         self.bodies[route] = body
         self.add_url_rule(route, f'body_{route}', lambda: body.render_page())
 
-    def title(self, value):
-        """Set the browser tab title."""
-        self.title = value
-        return self
+    # Removed duplicate title() method (use setTitle instead)
 
     def background(self, color):
         """Set the background color of the site."""
@@ -137,13 +146,6 @@ class FlaskNative(Flask):
             if request.method == 'PUT':
                 func()
                 return '', 204
-            # fallback for GET (optional, can remove if not needed)
-            for comp in self.components:
-                if hasattr(comp, 'name') and comp.name.startswith('entry_'):
-                    entry_value = request.args.get(comp.name) or request.form.get(comp.name, "")
-                    if entry_value:
-                        comp.value = entry_value
-            func()
             return redirect('/')
         self.add_url_rule(route, route, handler, methods=['PUT', 'GET'])
         
@@ -156,29 +158,31 @@ class FlaskNative(Flask):
             '<link rel="stylesheet" href="/static/css/header.css">'
             '<link rel="stylesheet" href="/static/css/paragraph.css">'
             '<link rel="stylesheet" href="/static/css/entry.css">'
-                'window.modelSocket.on("connect", function(){console.log("[Modal] Socket connected");});'
-                'window.modelSocket.on("disconnect", function(){console.log("[Modal] Socket disconnected");});'
-                'window.openModelModal = function() { console.log("[Modal] Button pressed"); window.modelSocket.emit("show_modal_request"); };'
-                'document.addEventListener("DOMContentLoaded", function() {'
-                '  var modal = document.getElementById("model-modal");'
-                '  window.modelSocket.on("modal", function(data) {'
-                '    if (modal) {'
-                '      modal.style.display = data.show ? "flex" : "none";'
-                '      if (data.content) {'
-                '        var contentDiv = document.getElementById("model-content");'
-                '        if (contentDiv) contentDiv.innerHTML = data.content;'
-                '      }'
-                '      if (data.show) {'
-                '        // Fallback: force reload to guarantee modal visibility'
-                '        setTimeout(function(){ location.reload(); }, 100);'
-                '      }'
-                '    }'
-                '  });'
-                '});'
+            '<script>'
+            'window.modelSocket.on("connect", function(){console.log("[Modal] Socket connected");});'
+            'window.modelSocket.on("disconnect", function(){console.log("[Modal] Socket disconnected");});'
+            'window.openModelModal = function() { console.log("[Modal] Button pressed"); window.modelSocket.emit("show_modal_request"); };'
+            'document.addEventListener("DOMContentLoaded", function() {'
+            '  var modal = document.getElementById("model-modal");'
+            '  /* Add test button for diagnostics */\n'
+            '  var testBtn = document.createElement("button");\n'
+            '  testBtn.innerText = "Test Modal";\n'
+            '  testBtn.style.position = "fixed";\n'
+            '  testBtn.style.top = "16px";\n'
+            '  testBtn.style.right = "16px";\n'
+            '  testBtn.style.zIndex = "10000";\n'
+            '  testBtn.onclick = function() { window.openModelModal(); };\n'
+            '  document.body.appendChild(testBtn);\n'
+            '  window.modelSocket.on("modal", function(data) {'
+            '    console.log("[Modal] Received modal event:", data);'
             '    if (modal) {'
             '      modal.style.display = data.show ? "flex" : "none";'
             '      if (data.content) {'
-            '        document.getElementById("model-content").innerHTML = data.content;'
+            '        var contentDiv = document.getElementById("model-content");'
+            '        if (contentDiv) {'
+            '          contentDiv.innerHTML = data.content;'
+            '          console.log("[Modal] Updated modal content");'
+            '        }'
             '      }'
             '    }'
             '  });'

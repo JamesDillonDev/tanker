@@ -1,0 +1,17 @@
+.reactflask-modal-close-btn {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  background: none;
+  border: none;
+  font-size: 1.7em;
+  line-height: 1;
+  color: #888;
+  cursor: pointer;
+  padding: 0 8px;
+  z-index: 10001;
+  transition: color 0.2s;
+}
+.reactflask-modal-close-btn:hover {
+  color: #ce2121;
+}

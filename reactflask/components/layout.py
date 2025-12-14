@@ -1,4 +1,3 @@
-
 class LayoutArea:
     def __init__(self, app, name):
         self.app = app  # Reference to FlaskNative
@@ -73,15 +72,21 @@ class Body(LayoutArea):
         document.addEventListener('DOMContentLoaded', function() {{
             var socket = io();
             var modal = document.getElementById('model-modal');
+            var contentDiv = document.getElementById('model-content');
             socket.on('show_modal', function(data) {{
                 if (modal) {{
-                    modal.innerHTML = data.html;
                     modal.style.display = 'flex';
+                    if (contentDiv) {{
+                        contentDiv.innerHTML = data.html;
+                    }}
                 }}
             }});
             socket.on('hide_modal', function() {{
                 if (modal) {{
                     modal.style.display = 'none';
+                    if (contentDiv) {{
+                        contentDiv.innerHTML = '';
+                    }}
                 }}
             }});
         }});
@@ -93,7 +98,9 @@ class Body(LayoutArea):
             html += f'<nav id="nav">{self.app.nav.render()}</nav>'
         html += f'<main id="body">{self.render()}</main>'
         # Always render base modal container
-        html += '<div id="model-modal" style="display:none;position:fixed;top:0;left:0;width:100vw;height:100vh;background:rgba(0,0,0,0.4);z-index:9999;align-items:center;justify-content:center;"></div>'
+        html += '<div id="model-modal" style="display:none;position:fixed;top:0;left:0;width:100vw;height:100vh;background:rgba(0,0,0,0.4);z-index:9999;align-items:center;justify-content:center;">' \
+                '<div id="model-content" style="background:white;padding:20px;border-radius:8px;"></div>' \
+                '</div>'
         if self.app.footer:
             html += f'<footer id="footer">{self.app.footer.render()}</footer>'
         html += '</body></html>'

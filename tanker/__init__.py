@@ -11,9 +11,9 @@ from .components.dropdown import Dropdown
 from .components.table import Table
 from .components.layout import Body, Footer, Nav, HeaderBar
 from .components.model import Model
-from .components.vars import IntVar, StringVar, DictVar
+
 
 __all__ = [
 	"Tanker", "Header", "Paragraph", "Button", "Entry", "Toggle", "Checkbox", "Body", "Footer", "Nav", "HeaderBar", "Image", "Redirect", "Hyperlink", "Dropdown", "Table", "Model",
-	"IntVar", "StringVar", "DictVar"
+
 ]

@@ -1,8 +1,6 @@
-
 from .base import BaseComponent
-from .vars import UserVarMixin
 
-class Header(UserVarMixin, BaseComponent):
+class Header(BaseComponent):
     """A header component (h1-h6)."""
     def __init__(self, parent, text, level=1, width=None, height=None, color=None, background=None):
         super().__init__(parent, width=width, height=height)

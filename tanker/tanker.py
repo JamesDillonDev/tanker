@@ -72,8 +72,11 @@ class Tanker(Flask):
         self.title = title
         return self
     
+
     def __init__(self, import_name, title="React Flask App"):
         super().__init__(import_name)
+        import secrets
+        self.secret_key = os.environ.get("TANKER_SECRET_KEY") or secrets.token_hex(32)
         self.title = title
         self._background = None
         self.components = []

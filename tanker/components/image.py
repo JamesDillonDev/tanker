@@ -1,10 +1,8 @@
-
 from .base import BaseComponent
-from .vars import UserVarMixin
 
 
 
-class Image(UserVarMixin, BaseComponent):
+class Image(BaseComponent):
     """A component for displaying an image from any path or URL."""
     def __init__(self, parent, src: str, alt: str = "", width: int = None, height: int = None):
         super().__init__(parent, width=width, height=height)

@@ -1,9 +1,10 @@
 
 
-from .base import BaseComponent
-from .vars import UserVarMixin
 
-class Paragraph(UserVarMixin, BaseComponent):
+from .base import BaseComponent
+
+
+class Paragraph(BaseComponent):
     """A paragraph component."""
     def __init__(self, parent, text, width=None, height=None, color=None, background=None):
         super().__init__(parent, width=width, height=height)
@@ -17,9 +18,9 @@ class Paragraph(UserVarMixin, BaseComponent):
         """
         if not self.visible:
             return ""
-        text = self._resolve(self._text)
-        background = self._resolve(self._background)
-        color = self._resolve(self._color)
+        text = self._text
+        background = self._background
+        color = self._color
         extra = ""
         if background:
             extra += f'background-color: {background}; '

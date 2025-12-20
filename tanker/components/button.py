@@ -1,8 +1,8 @@
 
 import hashlib
 
+
 from .base import BaseComponent
-from .vars import UserVarMixin
 
 
 
@@ -17,7 +17,8 @@ def Redirect(route_or_body):
         return _Redirect(route_or_body.route)
     return _Redirect(route_or_body)
 
-class Button(UserVarMixin, BaseComponent):
+
+class Button(BaseComponent):
     """A clickable button component."""
     def __init__(self, parent, label, onClick=None, color=None, background=None, width=None, height=None):
         super().__init__(parent, width=width, height=height)
@@ -42,10 +43,10 @@ class Button(UserVarMixin, BaseComponent):
         """Render the button as HTML."""
         if not self.visible:
             return ""
-        label = self._resolve(self._label)
+        label = self._label
         extra = ""
-        background = self._resolve(self._background)
-        color = self._resolve(self._color)
+        background = self._background
+        color = self._color
         if background:
             extra += f'background-color: {background}; '
         if color:
@@ -59,4 +60,4 @@ class Button(UserVarMixin, BaseComponent):
                 return f'<button class="{btn_class}" style="{style}" onclick="window.location.href=\'{self.route}\';">{label}</button>'
             js = "fetch('" + self.route + "', {method: 'PUT'}).then(r => r.ok && console.log('Button clicked!'))"
             return f'<button class="{btn_class}" style="{style}" onclick="{js}">{label}</button>'
-        return f'<button class="{btn_class}" style="{style}">{self.label}</button>'
+        return f'<button class="{btn_class}" style="{style}">{label}</button>'

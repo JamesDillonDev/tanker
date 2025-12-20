@@ -1,9 +1,6 @@
 from .base import BaseComponent
-from flask import request
 
 class Dropdown(BaseComponent):
-    import hashlib
-
     def __init__(self, parent, options, value=None, onChange=None, width=None, height=None, color=None, background=None, **kwargs):
         super().__init__(parent, width=width, height=height, **kwargs)
         self.options = options

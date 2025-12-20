@@ -59,9 +59,9 @@ A lightweight Python + Flask project that provides a simple component-based rend
 
 ## Example Usage
 ```python
-from reactflask import FlaskNative, Header, Paragraph, Button, Entry, Toggle, Checkbox, Image, Hyperlink
+from tanker import Tanker, Header, Paragraph, Button, Entry, Toggle, Checkbox, Image, Hyperlink
 
-native = FlaskNative(__name__)
+native = Tanker(__name__)
 
 headerbar = HeaderBar(native)
 nav = Nav(native)

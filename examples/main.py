@@ -1,14 +1,18 @@
+# Allow running from examples/ by adjusting sys.path
+import sys
+import os
+sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), '..')))
 
-# --- React Flask Demo App ---
-from reactflask import (
-    FlaskNative, Header, Paragraph, Button, Entry, Toggle, Checkbox, Body, Footer, Nav, HeaderBar, Image, Redirect,
+# ---Tanker Demo App ---
+from tanker import (
+    Tanker, Header, Paragraph, Button, Entry, Toggle, Checkbox, Body, Footer, Nav, HeaderBar, Image, Redirect,
     Hyperlink, Dropdown, Table
 )
-from reactflask.components.model import Model
+from tanker.components.model import Model
 
 # --- App Setup ---
-native = FlaskNative(__name__)
-native.setTitle("React Flask Full Demo")
+native = Tanker(__name__)
+native.setTitle("Tanker Full Demo")
 native.background("#f0f4f8")
 
 # --- Layout Areas ---
@@ -50,7 +54,7 @@ add_nav_button(nav, 'About', "/about", icon="ℹ️")
 add_nav_button(nav, 'All Components', "/all-components", width=180, icon="🧩")
 add_nav_button(nav, 'Gallery', "/gallery", width=140, icon="🖼️")
 add_nav_button(nav, 'Contact', "/contact", width=140, icon="✉️")
-add_nav_button(nav, 'Model Example', "/model-example", width=160, icon="🛠️")
+add_nav_button(nav, 'Model Example', "/model-example", width=200, icon="🛠️")
 
 # --- Contact Page ---
 def build_contact_page():
@@ -147,7 +151,7 @@ def build_all_components_page():
     Checkbox(body_all, label="Checkbox Example", initial=True, color="#fff", background="#43a047").grid(row=5, column=0, columnspan=2, padx=8, pady=8)
     # Switch example (if available)
     try:
-        from reactflask.components.switch import Switch
+        from tanker.components.switch import Switch
         switch = Switch(body_all, label_on="Switch On", label_off="Switch Off", show_state=True, color="#fff", background="#1976d2", initial=False)
         switch.grid(row=6, column=0, columnspan=2, padx=8, pady=8)
     except Exception:
@@ -199,18 +203,18 @@ def build_model_page():
 
     # Create a Model instance (modal popup)
     model = Model(native)
-    Header(model, text='Popssup Title', level=3, width=300, color="#34495e")
-    Paragraph(model, text='This issdfdf inside the modal popup!', width=300, color="#34495e")
+    Header(model, text='Popssup Title', level=3, width=300, color="#34495e").grid(row=0, column=0, columnspan=2, padx=8, pady=8)
+    Paragraph(model, text='This issdfdf inside the modal popup!', width=300, color="#34495e").grid(row=1, column=0, columnspan=2, padx=8, pady=8)
     def close_modal():
         model.hide()
 
-    Button(model, label='Close', onClick=close_modal, color="#fff", background="#d32f2f", width=120, height=40)
-    Entry(model, placeholder="Type something...", width=250, height=30, color="#263238", background="#e3eaf2")
-    def open_modal_example():
-        model.open()
-    Button(body_model, label='Open Modal', color="#fff", background="#43a047", width=200, height=40, onClick=open_modal_example).grid(row=2, column=0, columnspan=2, padx=8, pady=8)
-    print("[DEBUG] Model created with components:", [type(c).__name__ for c in model.components])
+    Button(model, label='Close', onClick=close_modal, color="#fff", background="#d32f2f", width=120, height=40).grid(row=2, column=0, columnspan=2, padx=8, pady=8)
+    Entry(model, placeholder="Type something...", width=250, height=30, color="#263238", background="#e3eaf2").grid(row=3, column=0, columnspan=2, padx=8, pady=8)
 
+    def open_modal():
+        model.open()
+        
+    Button(body_model, label='Open Modal', color="#fff", background="#43a047", width=200, height=40, onClick=open_modal).grid(row=4, column=0, columnspan=2, padx=8, pady=8)
 build_model_page()
 
 

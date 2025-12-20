@@ -1,11 +1,18 @@
-from flask import Flask, redirect, request, send_from_directory
+
+from flask import Flask, redirect, request, send_from_directory, session
 import os
 from flask_socketio import SocketIO
 
 
-class FlaskNative(Flask):
-    """A Flask app with simple component-based layout (pack/grid) and routes for UI events."""
+import threading
 
+# Global dict for per-session modals (thread-safe)
+_modal_store = {}
+_modal_lock = threading.Lock()
+
+class Tanker(Flask):
+    """A Flask app with simple component-based layout (pack/grid) and routes for UI events."""
+    
     def start(self, host='0.0.0.0', port=5000, **kwargs):
         """Start the Flask-SocketIO server with sensible defaults."""
         self.socketio.run(self, host=host, port=port, **kwargs)
@@ -13,33 +20,36 @@ class FlaskNative(Flask):
     def add_modal_route(self):
         @self.route('/modal-content')
         def modal_content():
-            if hasattr(self, 'model') and self.model:
-                return self.model.render()
+            sid = session.get('sid') or request.cookies.get('session')
+            with _modal_lock:
+                modal = _modal_store.get(sid)
+            if modal:
+                return modal.render()
             return ''
-        _ = modal_content  # Suppress "not accessed" warning
-        # Ensure self.model exists for modal logic
-        if not hasattr(self, 'model'):
-            self.model = None
-        # SocketIO event handlers for modal open/close (merged logic)
+        _ = modal_content
         @self.socketio.on('show_modal')
         def handle_show_modal(data=None):
             print("[Modal] Received show_modal from client")
-            if hasattr(self, 'model') and self.model:
-                self.model.visible = True
+            sid = request.sid
+            with _modal_lock:
+                modal = _modal_store.get(sid)
+            if modal:
+                modal.visible = True
                 html = None
                 if data and isinstance(data, dict):
                     html = data.get('html')
                 if html is None:
-                    html = ''.join([comp.render() for comp in self.model.components])
-                # Only emit the inner content, not the full modal container
-                self.socketio.emit('modal', {'show': True, 'content': html})
-       
+                    html = ''.join([comp.render() for comp in modal.components])
+                self.socketio.emit('modal', {'show': True, 'content': html}, room=sid)
         @self.socketio.on('hide_modal')
         def handle_hide_modal():
             print("[Modal] Received hide_modal from client")
-            if hasattr(self, 'model') and self.model:
-                self.model.visible = False
-            self.socketio.emit('modal', {'show': False, 'content': ''})
+            sid = request.sid
+            with _modal_lock:
+                modal = _modal_store.get(sid)
+            if modal:
+                modal.visible = False
+            self.socketio.emit('modal', {'show': False, 'content': ''}, room=sid)
 
     def add_select_route(self, route, dropdown):
         """Add a route to update dropdown value via PUT."""
@@ -61,7 +71,7 @@ class FlaskNative(Flask):
         """Set the browser tab title."""
         self.title = title
         return self
-
+    
     def __init__(self, import_name, title="React Flask App"):
         super().__init__(import_name)
         self.title = title
@@ -73,15 +83,33 @@ class FlaskNative(Flask):
         self.footer = None
         self.nav = None
         self.headerbar = None
-        self.socketio = SocketIO(self)
         self.add_static_routes()
+        self.socketio = SocketIO(self)
         self.add_modal_route()
+        @self.socketio.on('show_modal_request')
+        def handle_show_modal():
+            print("[Modal] Received show_modal_request from client")
+            if hasattr(self, 'model') and self.model:
+                self.model.visible = True
+                print("[Modal] Emitting show_modal event to client")
+                self.socketio.emit('modal', {'show': True, 'content': self.model.render()})
+
+        @self.socketio.on('hide_modal_request')
+        def handle_hide_modal():
+            print("[Modal] Received hide_modal_request from client")
+            if hasattr(self, 'model') and self.model:
+                self.model.visible = False
+                print("[Modal] Emitting hide_modal event to client")
+                self.socketio.emit('modal', {'show': False, 'content': ''})
 
     def register_body(self, body, route):
         self.bodies[route] = body
         self.add_url_rule(route, f'body_{route}', lambda: body.render_page())
 
-    # Removed duplicate title() method (use setTitle instead)
+    def title(self, value):
+        """Set the browser tab title."""
+        self.title = value
+        return self
 
     def background(self, color):
         """Set the background color of the site."""
@@ -146,6 +174,13 @@ class FlaskNative(Flask):
             if request.method == 'PUT':
                 func()
                 return '', 204
+            # fallback for GET (optional, can remove if not needed)
+            for comp in self.components:
+                if hasattr(comp, 'name') and comp.name.startswith('entry_'):
+                    entry_value = request.args.get(comp.name) or request.form.get(comp.name, "")
+                    if entry_value:
+                        comp.value = entry_value
+            func()
             return redirect('/')
         self.add_url_rule(route, route, handler, methods=['PUT', 'GET'])
         
@@ -157,36 +192,37 @@ class FlaskNative(Flask):
             '<link rel="stylesheet" href="/static/css/button.css">'
             '<link rel="stylesheet" href="/static/css/header.css">'
             '<link rel="stylesheet" href="/static/css/paragraph.css">'
+            '<link rel="stylesheet" href="/static/css/model.css">'
             '<link rel="stylesheet" href="/static/css/entry.css">'
             '<script>'
-            'window.modelSocket.on("connect", function(){console.log("[Modal] Socket connected");});'
-            'window.modelSocket.on("disconnect", function(){console.log("[Modal] Socket disconnected");});'
-            'window.openModelModal = function() { console.log("[Modal] Button pressed"); window.modelSocket.emit("show_modal_request"); };'
-            'document.addEventListener("DOMContentLoaded", function() {'
+            'window.modelSocket.on("connect", function(){{console.log("[Modal] Socket connected");}});'
+            'window.modelSocket.on("disconnect", function(){{console.log("[Modal] Socket disconnected");}});'
+            'window.openModelModal = function(){{ console.log("[Modal] Button pressed"); window.modelSocket.emit("show_modal_request"); }};'
+            'document.addEventListener("DOMContentLoaded", function(){{'
             '  var modal = document.getElementById("model-modal");'
-            '  /* Add test button for diagnostics */\n'
-            '  var testBtn = document.createElement("button");\n'
-            '  testBtn.innerText = "Test Modal";\n'
-            '  testBtn.style.position = "fixed";\n'
-            '  testBtn.style.top = "16px";\n'
-            '  testBtn.style.right = "16px";\n'
-            '  testBtn.style.zIndex = "10000";\n'
-            '  testBtn.onclick = function() { window.openModelModal(); };\n'
-            '  document.body.appendChild(testBtn);\n'
-            '  window.modelSocket.on("modal", function(data) {'
+            '  var contentDiv = document.getElementById("model-content");'
+            '  /* Add test button for diagnostics */'
+            '  var testBtn = document.createElement("button");'
+            '  testBtn.innerText = "Test Modal";'
+            '  testBtn.style.position = "fixed";'
+            '  testBtn.style.top = "16px";'
+            '  testBtn.style.right = "16px";'
+            '  testBtn.style.zIndex = "10000";'
+            '  testBtn.onclick = function(){{ window.openModelModal(); }};'
+            '  document.body.appendChild(testBtn);'
+            '  window.modelSocket.on("modal", function(data){{'
             '    console.log("[Modal] Received modal event:", data);'
-            '    if (modal) {'
+            '    if (modal && contentDiv) {{'
             '      modal.style.display = data.show ? "flex" : "none";'
-            '      if (data.content) {'
-            '        var contentDiv = document.getElementById("model-content");'
-            '        if (contentDiv) {'
-            '          contentDiv.innerHTML = data.content;'
-            '          console.log("[Modal] Updated modal content");'
-            '        }'
-            '      }'
-            '    }'
-            '  });'
-            '});'
+            '      contentDiv.innerHTML = data.content || "";'
+            '      if (data.show) {{'
+            '        // Optionally, focus the iframe if present'
+            '        var iframe = contentDiv.querySelector("iframe");'
+            '        if (iframe) {{ iframe.focus(); }}'
+            '      }}'
+            '    }}'
+            '  }});'
+            '}});'
             '</script>'
             f'</head><body{style}>'
         )
@@ -225,11 +261,7 @@ class FlaskNative(Flask):
                     html += comp.render()
         if self.footer:
             html += f'<footer id="footer">{self.footer.render()}</footer>'
-        # Always inject static modal container
-        # Always inject static modal container, hidden or visible
-        html += '<div id="model-modal" style="position:fixed;top:0;left:0;width:100vw;height:100vh;background:rgba(0,0,0,0.4);z-index:9999;display:{};align-items:center;justify-content:center;"><div id="model-content" style="background:#fff;padding:32px;border-radius:12px;box-shadow:0 2px 16px rgba(0,0,0,0.2);min-width:320px;max-width:90vw;">{}</div></div>'.format(
-            'flex' if hasattr(self, 'model') and self.model and self.model.visible else 'none',
-            ''.join([comp.render() for comp in self.model.components]) if hasattr(self, 'model') and self.model and self.model.visible else ''
-        )
+        # Always inject static modal container, hidden by default, content empty
+        html += '<div id="model-modal" class="rf-modal-overlay" style="display:none;"><div id="model-content-box" class="rf-modal-box"><div id="model-content" class="rf-modal-iframe-container"></div></div></div>'
         html += '</body></html>'
         return html

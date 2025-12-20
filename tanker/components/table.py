@@ -35,6 +35,7 @@ class Table(BaseComponent):
     def grid(self, row, column, padx=0, pady=0, columnspan=1, rowspan=1):
         return super().grid(row=row, column=column, padx=padx, pady=pady, columnspan=columnspan, rowspan=rowspan)
 
+
     def add_row(self, row):
         if len(row) != len(self.columns):
             raise ValueError("Row length must match number of columns")
@@ -62,6 +63,7 @@ class Table(BaseComponent):
         app = getattr(self.parent, 'app', None)
         if app and hasattr(app, 'update'):
             app.update()
+
 
     def get_column_names(self):
         return self.columns
@@ -96,8 +98,8 @@ class Table(BaseComponent):
         html += f'''
         <script src="https://cdn.socket.io/4.5.4/socket.io.min.js"></script>
         <script>
-        var socket = window.reactFlaskTableSocket || io();
-        window.reactFlaskTableSocket = socket;
+        var socket = window.tankerTableSocket || io();
+        window.tankerTableSocket = socket;
         function updateTable_{hash_id}(action, payload) {{
             socket.emit("update_table_{hash_id}", Object.assign({{action: action}}, payload));
         }}

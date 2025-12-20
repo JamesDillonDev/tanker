@@ -7,7 +7,17 @@ class Entry(BaseComponent):
     def __init__(self, parent, placeholder="", value="", width=None, height=None, color=None, background=None):
         super().__init__(parent, width=width, height=height)
         self.placeholder = placeholder
-        self.value = value
+        self._session_var = None
+        # If value is a SessionVar, use it for get/set
+        try:
+            from .vars import SessionVar
+            if isinstance(value, SessionVar):
+                self._session_var = value
+                self.value = value.get()
+            else:
+                self.value = value
+        except ImportError:
+            self.value = value
         self.color = color
         self.background = background
         self.name = f"entry_{id(self)}"
@@ -16,20 +26,27 @@ class Entry(BaseComponent):
         self._route_parent.add_entry_route(self.route, self)
 
     def setValue(self, new_value):
-        self.value = new_value
+        if self._session_var:
+            self._session_var.set(new_value)
+            self.value = self._session_var.get()
+        else:
+            self.value = new_value
         # Emit SocketIO event to update the UI
         if hasattr(self._route_parent, 'socketio'):
-            self._route_parent.socketio.emit(f'entry_update_{self.name}', {'value': new_value})
+            self._route_parent.socketio.emit(f'entry_update_{self.name}', {'value': self.value})
 
     def render(self):
         """Render the entry field as HTML with JS for live update and SocketIO sync."""
         if not self.visible:
             return ""
+        # Always get the latest value from the session var if present
+        if self._session_var:
+            self.value = self._session_var.get()
         js = f"""
         <script src="https://cdn.socket.io/4.5.4/socket.io.min.js"></script>
         <script>
-        var socket = window.reactflask_socketio || io();
-        window.reactflask_socketio = socket;
+        var socket = window.tanker_socketio || io();
+        window.tanker_socketio = socket;
         function updateEntry_{self.name}(el) {{
             fetch('{self.route}', {{
                 method: 'PUT',
@@ -53,4 +70,6 @@ class Entry(BaseComponent):
 
     def getValue(self):
         """Return the current value of the entry field."""
+        if self._session_var:
+            return self._session_var.get()
         return self.value

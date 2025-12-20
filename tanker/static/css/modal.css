@@ -1,0 +1,68 @@
+.rf-modal-iframe {
+    width: 96%;
+    height: 92%;
+    border: none;
+    border-radius: 0;
+    background: #fff;
+    display: block;
+    margin: 0 auto;
+    box-shadow: none;
+    padding: 24px 16px 16px 16px;
+    box-sizing: border-box;
+}
+
+.rf-modal-overlay {
+    display: none;
+    position: fixed;
+    top: 0; left: 0;
+    width: 100vw;
+    height: 100vh;
+    background: rgba(0,0,0,0.4);
+    z-index: 2147483647;
+    align-items: center;
+    justify-content: center;
+    overflow: auto; /* allow scroll if content is taller */
+}
+
+.rf-modal-box {
+    background: #fff;
+    padding: 0;
+    border-radius: 16px; /* rounded corners */
+    box-shadow: none;
+    width: 40%;
+    height: 60%;
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    justify-content: stretch;
+    overflow: hidden;
+    transition: none;
+}
+
+.rf-modal-close {
+    position: absolute;
+    top: 12px;
+    right: 16px;
+    width: 36px;
+    height: 36px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: transparent;
+    border: none;
+    color: #111;
+    font-size: 2rem;
+    cursor: pointer;
+    z-index: 10;
+    padding: 0;
+    line-height: 1;
+    outline: none;
+    transition: background 0.15s;
+}
+/* Optional: Add hover effect */
+.rf-modal-close:hover {
+    color: #000;
+    background: #eee;
+    border-radius: 50%;
+}

@@ -1,8 +1,10 @@
+
 class LayoutArea:
     def __init__(self, app, name):
         self.app = app  # Reference to FlaskNative
         self.name = name
         self.components = []
+        
     def add_component(self, component):
         self.components.append(component)
 
@@ -21,6 +23,7 @@ class LayoutArea:
             'rowspan': rowspan
         })
         self.components.append(component)
+        
     def render(self):
         style = f' style="background:{self._background};"' if hasattr(self, '_background') and self._background else ''
         html = f'<div{style}>'
@@ -41,6 +44,7 @@ class LayoutArea:
             html += '</div>'
         html += '</div>'
         return html
+    
     # Forward route-related calls to app
     def add_entry_route(self, *args, **kwargs):
         return self.app.add_entry_route(*args, **kwargs)
@@ -57,54 +61,78 @@ class Body(LayoutArea):
         app.register_body(self, route)
 
     def render_page(self):
-        # Render a full page with headerbar, nav, body, and footer
+        # Render a full page with headerbar, nav, body, modal, and footer
         style = f' style="background:{self._background};"' if hasattr(self, '_background') and self._background else ''
-        html = f'''<html><head><title>{self.app.title}</title>
-        <link rel="stylesheet" href="/static/css/button.css">
-        <link rel="stylesheet" href="/static/css/header.css">
-        <link rel="stylesheet" href="/static/css/paragraph.css">
-        <link rel="stylesheet" href="/static/css/entry.css">
-        <link rel="stylesheet" href="/static/css/toggle.css">
-        <link rel="stylesheet" href="/static/css/checkbox.css">
-        <link rel="stylesheet" href="/static/css/layout.css">
-        <script src="https://cdn.socket.io/4.5.4/socket.io.min.js"></script>
-        <script>
-        document.addEventListener('DOMContentLoaded', function() {{
+        html = [
+            f'<!DOCTYPE html>',
+            f'<html>',
+            f'<head>',
+            f'  <title>{self.app.title}</title>',
+            f'  <link rel="stylesheet" href="/static/css/button.css">',
+            f'  <link rel="stylesheet" href="/static/css/header.css">',
+            f'  <link rel="stylesheet" href="/static/css/paragraph.css">',
+            f'  <link rel="stylesheet" href="/static/css/entry.css">',
+            f'  <link rel="stylesheet" href="/static/css/toggle.css">',
+            f'  <link rel="stylesheet" href="/static/css/checkbox.css">',
+            f'  <link rel="stylesheet" href="/static/css/layout.css">',
+            f'  <link rel="stylesheet" href="/static/css/modal.css">',
+            f'  <script src="https://cdn.socket.io/4.5.4/socket.io.min.js"></script>',
+            f'</head>',
+            f'<body{style}>'
+        ]
+        if self.app.headerbar:
+            html.append(f'<div id="headerbar">{self.app.headerbar.render()}</div>')
+        if self.app.nav:
+            html.append(f'<nav id="nav">{self.app.nav.render()}</nav>')
+        html.append(f'<main id="body">{self.render()}</main>')
+        # Inject modal rendering if app.model exists
+        if hasattr(self.app, "model") and self.app.model:
+            html.append(self.app.model.render())
+        if self.app.footer:
+            html.append(f'<footer id="footer">{self.app.footer.render()}</footer>')
+        html.append('''<script>
+        document.addEventListener('DOMContentLoaded', function() {
             var socket = io();
             var modal = document.getElementById('model-modal');
-            var contentDiv = document.getElementById('model-content');
-            socket.on('show_modal', function(data) {{
-                if (modal) {{
+            var modalBox = document.getElementById('model-content-box');
+            var iframeContainer = document.getElementById('model-iframe-container');
+            var closeBtn = document.getElementById('modal-close-btn');
+            function showModal(content) {
+                if (iframeContainer) {
+                    iframeContainer.innerHTML = content;
+                }
+                if (modal) {
                     modal.style.display = 'flex';
-                    if (contentDiv) {{
-                        contentDiv.innerHTML = data.html;
-                    }}
-                }}
-            }});
-            socket.on('hide_modal', function() {{
-                if (modal) {{
+                }
+            }
+            function hideModal() {
+                if (modal) {
                     modal.style.display = 'none';
-                    if (contentDiv) {{
-                        contentDiv.innerHTML = '';
-                    }}
-                }}
-            }});
-        }});
-        </script>
-        </head><body{style}>'''
-        if self.app.headerbar:
-            html += f'<div id="headerbar">{self.app.headerbar.render()}</div>'
-        if self.app.nav:
-            html += f'<nav id="nav">{self.app.nav.render()}</nav>'
-        html += f'<main id="body">{self.render()}</main>'
-        # Always render base modal container
-        html += '<div id="model-modal" style="display:none;position:fixed;top:0;left:0;width:100vw;height:100vh;background:rgba(0,0,0,0.4);z-index:9999;align-items:center;justify-content:center;">' \
-                '<div id="model-content" style="background:white;padding:20px;border-radius:8px;"></div>' \
-                '</div>'
-        if self.app.footer:
-            html += f'<footer id="footer">{self.app.footer.render()}</footer>'
-        html += '</body></html>'
-        return html
+                }
+                if (iframeContainer) {
+                    iframeContainer.innerHTML = '';
+                }
+            }
+            if (closeBtn) {
+                closeBtn.onclick = hideModal;
+            }
+            socket.on('show_modal', function(data) {
+                showModal(data.html);
+            });
+            socket.on('hide_modal', function() {
+                hideModal();
+            });
+            socket.on('modal', function(data) {
+                if (data.show) {
+                    showModal(data.content);
+                } else {
+                    hideModal();
+                }
+            });
+        });
+        </script>''')
+        html.append('</body></html>')
+        return '\n'.join(html)
 
 class Footer(LayoutArea):
     def __init__(self, app):

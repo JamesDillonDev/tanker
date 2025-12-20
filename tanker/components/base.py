@@ -15,9 +15,6 @@ class BaseComponent:
         self.height = self._format_px(height)
         # If parent is a LayoutArea, use its app for route registration
         self._route_parent = getattr(parent, 'app', parent)
-        # Auto-register with parent if it has a 'components' attribute (duck-typing, avoids import cycles)
-        if hasattr(parent, 'components') and isinstance(parent.components, list):
-            parent.components.append(self)
 
     def _format_px(self, value):
         """

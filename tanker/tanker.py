@@ -58,12 +58,15 @@ class Tanker(Flask):
                 dropdown.onChange(dropdown.selected)
             return '', 204
         self.add_url_rule(route, route, handler, methods=['PUT'])
-
+        
     def add_static_routes(self):
         static_dir = os.path.join(os.path.dirname(__file__), 'static')
         @self.route('/static/css/<path:filename>')
         def static_css(filename):
             return send_from_directory(os.path.join(static_dir, 'css'), filename)
+        @self.route('/static/js/<path:filename>')
+        def static_js(filename):
+            return send_from_directory(os.path.join(static_dir, 'js'), filename)
 
     def setTitle(self, title):
         """Set the browser tab title."""
@@ -192,36 +195,7 @@ class Tanker(Flask):
             '<link rel="stylesheet" href="/static/css/paragraph.css">'
             '<link rel="stylesheet" href="/static/css/model.css">'
             '<link rel="stylesheet" href="/static/css/entry.css">'
-            '<script>'
-            'window.modelSocket.on("connect", function(){{console.log("[Modal] Socket connected");}});'
-            'window.modelSocket.on("disconnect", function(){{console.log("[Modal] Socket disconnected");}});'
-            'window.openModelModal = function(){{ console.log("[Modal] Button pressed"); window.modelSocket.emit("show_modal_request"); }};'
-            'document.addEventListener("DOMContentLoaded", function(){{'
-            '  var modal = document.getElementById("model-modal");'
-            '  var contentDiv = document.getElementById("model-content");'
-            '  /* Add test button for diagnostics */'
-            '  var testBtn = document.createElement("button");'
-            '  testBtn.innerText = "Test Modal";'
-            '  testBtn.style.position = "fixed";'
-            '  testBtn.style.top = "16px";'
-            '  testBtn.style.right = "16px";'
-            '  testBtn.style.zIndex = "10000";'
-            '  testBtn.onclick = function(){{ window.openModelModal(); }};'
-            '  document.body.appendChild(testBtn);'
-            '  window.modelSocket.on("modal", function(data){{'
-            '    console.log("[Modal] Received modal event:", data);'
-            '    if (modal && contentDiv) {{'
-            '      modal.style.display = data.show ? "flex" : "none";'
-            '      contentDiv.innerHTML = data.content || "";'
-            '      if (data.show) {{'
-            '        // Optionally, focus the iframe if present'
-            '        var iframe = contentDiv.querySelector("iframe");'
-            '        if (iframe) {{ iframe.focus(); }}'
-            '      }}'
-            '    }}'
-            '  }});'
-            '}});'
-            '</script>'
+            '<script src="https://cdn.socket.io/4.7.5/socket.io.min.js"></script>'
             f'</head><body{style}>'
         )
         if self.headerbar:
@@ -261,5 +235,6 @@ class Tanker(Flask):
             html += f'<footer id="footer">{self.footer.render()}</footer>'
         # Always inject static modal container, hidden by default, content empty
         html += '<div id="model-modal" class="rf-modal-overlay" style="display:none;"><div id="model-content-box" class="rf-modal-box"><div id="model-content" class="rf-modal-iframe-container"></div></div></div>'
+        html += '<script src="/static/js/modal.js"></script>'
         html += '</body></html>'
         return html

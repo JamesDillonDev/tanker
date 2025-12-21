@@ -1,6 +1,4 @@
 
-
-
 # Placeholder variable classes for future use
 class IntVar:
 	pass

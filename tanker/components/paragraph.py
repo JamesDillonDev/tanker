@@ -1,20 +1,6 @@
-
-
-
 from .base import BaseComponent
 
-
 class Paragraph(BaseComponent):
-    def setColor(self, new_color):
-        self._color = new_color
-        self.trigger_update()
-
-    def setBackground(self, new_bg):
-        self._background = new_bg
-        self.trigger_update()
-    def setText(self, new_text):
-        self._text = new_text
-        self.trigger_update()
     """A paragraph component."""
     def __init__(self, parent, text, width=None, height=None, color=None, background=None):
         super().__init__(parent, width=width, height=height)

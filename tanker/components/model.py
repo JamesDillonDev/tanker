@@ -1,7 +1,5 @@
 from .base import BaseComponent
-
 import hashlib
-
 
 def ModelOpen(model=None):
     def open():

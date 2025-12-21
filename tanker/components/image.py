@@ -1,7 +1,5 @@
 from .base import BaseComponent
 
-
-
 class Image(BaseComponent):
     """A component for displaying an image from any path or URL."""
     def __init__(self, parent, src: str, alt: str = "", width: int = None, height: int = None):

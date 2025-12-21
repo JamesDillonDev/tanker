@@ -12,6 +12,7 @@ class Header(BaseComponent):
     def setBackground(self, new_bg):
         self._background = new_bg
         self.trigger_update()
+        
     """A header component (h1-h6)."""
     def __init__(self, parent, text, level=1, width=None, height=None, color=None, background=None):
         super().__init__(parent, width=width, height=height)

@@ -15,5 +15,4 @@ from .components.model import Model
 
 __all__ = [
 	"Tanker", "Header", "Paragraph", "Button", "Entry", "Toggle", "Checkbox", "Body", "Footer", "Nav", "HeaderBar", "Image", "Redirect", "Hyperlink", "Dropdown", "Table", "Model",
-
 ]

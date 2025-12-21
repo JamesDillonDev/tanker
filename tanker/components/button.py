@@ -1,11 +1,6 @@
 
 import hashlib
-
-
 from .base import BaseComponent
-
-
-
 
 class _Redirect:
     def __init__(self, route):

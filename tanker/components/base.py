@@ -1,4 +1,18 @@
 class BaseComponent:
+    def trigger_update(self):
+        """
+        Emit a socket event to update this component on the frontend (if possible).
+        Requires the parent app to have a socketio instance and the component to have a unique id.
+        """
+        app = getattr(self, '_route_parent', None)
+        if app and hasattr(app, 'socketio'):
+            # Ensure the component has a unique id for targeting updates
+            if not hasattr(self, '_uid'):
+                import uuid
+                self._uid = f"comp_{uuid.uuid4().hex}"
+            html = self.render()
+            # Emit to all clients for now; can be refined to session/room
+            app.socketio.emit('update_component', {'uid': self._uid, 'html': html})
     """
     Base class for all UI components.
     Handles layout, visibility, and style logic.
@@ -51,6 +65,14 @@ class BaseComponent:
         self.layout = 'pack'
         self.parent.add_packed(self)
         return self
+    
+    def _resolve(self, value):
+        """
+        Resolve a value that may be a callable (e.g., for dynamic content) or just return the value.
+        """
+        if callable(value):
+            return value()
+        return value
 
 
     def grid(self, row, column, padx=0, pady=0, columnspan=1, rowspan=1):

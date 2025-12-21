@@ -1,3 +1,5 @@
+
+import hashlib
 from .base import BaseComponent
 
 class Dropdown(BaseComponent):
@@ -10,7 +12,7 @@ class Dropdown(BaseComponent):
         self.color = color
         self.background = background
         self.name = f"select_{id(self)}"
-        hash_id = self.hashlib.md5((self.name + str(id(self))).encode()).hexdigest()[:8]
+        hash_id = hashlib.md5((self.name + str(id(self))).encode()).hexdigest()[:8]
         self.route = f"/select_{hash_id}"
         self._route_parent.add_select_route(self.route, self)
 

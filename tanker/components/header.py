@@ -1,6 +1,17 @@
 from .base import BaseComponent
 
 class Header(BaseComponent):
+    def setText(self, new_text):
+        self._text = new_text
+        self.trigger_update()
+
+    def setColor(self, new_color):
+        self._color = new_color
+        self.trigger_update()
+
+    def setBackground(self, new_bg):
+        self._background = new_bg
+        self.trigger_update()
     """A header component (h1-h6)."""
     def __init__(self, parent, text, level=1, width=None, height=None, color=None, background=None):
         super().__init__(parent, width=width, height=height)

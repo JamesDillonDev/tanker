@@ -24,24 +24,7 @@ class Model(BaseComponent):
         self.visible = False
         # Generate a unique hash for this model instance for the route
         self.hash = hashlib.md5(str(id(self)).encode()).hexdigest()[:8]
-        # Register this modal in the per-session modal store
-        from flask import session, request
-        import tanker.tanker as tanker_mod
-        sid = None
-        try:
-            sid = session.get('sid')
-        except Exception:
-            pass
-        if not sid:
-            try:
-                sid = request.cookies.get('session')
-            except Exception:
-                pass
-        if not sid:
-            import random
-            sid = str(random.randint(100000, 999999))
-        with tanker_mod._modal_lock:
-            tanker_mod._modal_store[sid] = self
+        app.model = self  # Register globally for popup rendering
         # Register a route for this model's content
         route = f"/model_{self.hash}"
         def model_content():
@@ -111,49 +94,17 @@ class Model(BaseComponent):
 
     def open(self):
         self.visible = True
-        # Register this modal in the per-session modal store again (in case sid changed)
-        from flask import session, request
-        import tanker.tanker as tanker_mod
-        sid = None
-        try:
-            sid = session.get('sid')
-        except Exception:
-            pass
-        if not sid:
-            try:
-                sid = request.cookies.get('session')
-            except Exception:
-                pass
-        if not sid:
-            import random
-            sid = str(random.randint(100000, 999999))
-        with tanker_mod._modal_lock:
-            tanker_mod._modal_store[sid] = self
+        self.app.model = self
         if hasattr(self.app, 'socketio'):
+            # The modal expects only the iframe as content; the container is handled in layout.py
             iframe = f'<iframe src="/model_{self.hash}"></iframe>'
-            self.app.socketio.emit('modal', {'show': True, 'content': iframe}, room=sid)
+            self.app.socketio.emit('modal', {'show': True, 'content': iframe})
 
     def hide(self):
         self.visible = False
-        from flask import session, request
-        import tanker.tanker as tanker_mod
-        sid = None
-        try:
-            sid = session.get('sid')
-        except Exception:
-            pass
-        if not sid:
-            try:
-                sid = request.cookies.get('session')
-            except Exception:
-                pass
-        if not sid:
-            import random
-            sid = str(random.randint(100000, 999999))
-        with tanker_mod._modal_lock:
-            tanker_mod._modal_store[sid] = self
+        self.app.model = self
         if hasattr(self.app, 'socketio'):
-            self.app.socketio.emit('hide_modal', room=sid)
+            self.app.socketio.emit('hide_modal')
 
     def render(self):
         # Add a close button (black X) in the top right corner

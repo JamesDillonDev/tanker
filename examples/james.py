@@ -45,19 +45,25 @@ add_nav_button(nav, 'Projects', "/projects", )
 add_nav_button(nav, 'Qualifications', "/qualifications")
 
 # --- Contact Modal ---
-contact_modal = Model(native)
-Header(contact_modal, text='Contact Me', level=2, color="#22223b").grid(row=0, column=0, columnspan=2, padx=8, pady=8)
-Paragraph(contact_modal, text='Feel free to reach out via the form below:', width=400, color="#22223b").grid(row=1, column=0, columnspan=2, padx=8, pady=8)
-name_entry = Entry(contact_modal, placeholder="Your Name", width=250, height=30, color="#22223b", background="#e0e0e0").grid(row=2, column=0, columnspan=2, padx=8, pady=8)
-email_entry = Entry(contact_modal, placeholder="Your Email", width=250, height=30, color="#22223b", background="#e0e0e0").grid(row=3, column=0, columnspan=2, padx=8, pady=8)
-message_entry = Entry(contact_modal, placeholder="Your Message", width=350, height=60, color="#22223b", background="#e0e0e0").grid(row=4, column=0, columnspan=2, padx=8, pady=8)
-submit_entry = Button(contact_modal , label='Submit', color="#fff", background="#4a90e2", width=120, height=40, onClick=lambda: on_submit()).grid(row=5, column=0, columnspan=2, padx=8, pady=12)
 
 def on_submit():
     print("Contact form submitted:")
     print("Name:", name_entry.getValue())
     print("Email:", email_entry.getValue())
     print("Message:", message_entry.getValue())
+    
+contact_modal = Model(native)
+Header(contact_modal, text='Contact Me', level=2, color="#22223b").grid(row=0, column=0, columnspan=2, padx=8, pady=8)
+Paragraph(contact_modal, text='Feel free to reach out via the form below:', width=400, color="#22223b").grid(row=1, column=0, columnspan=2, padx=8, pady=8)
+name_entry = Entry(contact_modal, placeholder="Your Name", width=250, height=30, color="#22223b", background="#e0e0e0")
+name_entry.grid(row=2, column=0, columnspan=2, padx=8, pady=8)
+email_entry = Entry(contact_modal, placeholder="Your Email", width=250, height=30, color="#22223b", background="#e0e0e0")
+email_entry.grid(row=3, column=0, columnspan=2, padx=8, pady=8)
+message_entry = Entry(contact_modal, placeholder="Your Message", width=350, height=60, color="#22223b", background="#e0e0e0")
+message_entry.grid(row=4, column=0, columnspan=2, padx=8, pady=8)
+submit_entry = Button(contact_modal, label='Submit', color="#fff", background="#4a90e2", width=120, height=40, onClick=on_submit)
+submit_entry.grid(row=5, column=0, columnspan=2, padx=8, pady=12)
+
 
 
 # --- Home Page ---
@@ -113,7 +119,8 @@ Paragraph(body_qualifications, text="Certifications: AWS Certified Cloud Practit
 
 # --- Footer ---
 Paragraph(footer, text='© 2025 James Dillon', width=380, height=30, color="#fff", background="#4a4e69").grid(row=0, column=0, padx=8, pady=8)
-Button(footer, label='Contact', color="#22223b", background="#f5f7fa", width=120, height=30, onClick=lambda: contact_modal.open()).grid(row=0, column=1, padx=8, pady=8)
+contact_btn = Button(footer, label='Contact', color="#22223b", background="#f5f7fa", width=120, height=30, onClick=contact_modal.open)
+contact_btn.grid(row=0, column=1, padx=8, pady=8)
 
 # --- Start the app ---
 if __name__ == "__main__":

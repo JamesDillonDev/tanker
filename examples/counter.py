@@ -13,7 +13,7 @@ header = HeaderBar(app)
 header._background = "#22223b"
 
 title = Header(header, text="Counter App", level=1, width=400, height=60, color="#fff", background="#22223b")
-title.grid(row=0, column=0, padx=8, pady=8)
+title.grid(row=0, column=0, padx=8, pady=8) 
 
 body = Body(app, route="/")
 
